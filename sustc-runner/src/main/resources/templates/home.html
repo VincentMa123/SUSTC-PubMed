@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tabbed Interface</title>
+  <style>
+    /* Style for the tab container */
+    #tabs {
+      display: flex;
+      border-bottom: 1px solid #ccc;
+    }
+
+    /* Individual tab style */
+    .tab {
+      flex: 1; /* Distribute tabs evenly */
+      text-align: center;
+      cursor: pointer;
+      padding: 10px 0;
+      background-color: #f1f1f1;
+      border: 1px solid #ccc;
+      border-bottom: none; /* Avoid double border */
+      font-family: Arial, sans-serif;
+      font-size: 16px;
+    }
+
+    .tab:hover {
+      background-color: #ddd; /* Hover effect */
+    }
+
+    .tab.active {
+      background-color: #fff;
+      font-weight: bold;
+      border-bottom: 1px solid #fff; /* Connect with content */
+    }
+
+    /* Content section styles */
+    .tab-content {
+      display: none;
+      padding: 20px;
+      border: 1px solid #ccc;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .label-style {
+        font-size: 14px;
+        color: black;
+    }
+
+  </style>
+</head>
+<body>
+<div id="logoutDiv" style="text-align: right; padding: 10px;">
+  <form action="/logout" method="POST">
+    <button type="submit" class="btn btn-primary">Logout</button>
+  </form>
+</div>
+<div>
+  <!-- Horizontal Tabs -->
+  <div id="tabs">
+    <div class="tab active" onclick="showTab(0)">Article</div>
+    <div class="tab" onclick="showTab(1)">Journal</div>
+    <div class="tab" onclick="showTab(2)">Author</div>
+    <div class="tab" onclick="showTab(3)">Grant</div>
+    <div class="tab" onclick="showTab(4)">Keyword</div>
+  </div>
+
+  <!-- Tab Contents -->
+  <div id="tab-contents">
+    <div class="tab-content active">
+      <div id = "articleCitationByYear">
+        <h2>Get Article Citation By Year</h2>
+        <form id="articleForm">
+          <input type="text" id="articleId" placeholder="Article ID" required>
+          <input type="text" id="articleYearCreated" placeholder="Year Created" required><br><br>
+          <button type="submit" id="getCitations">Search</button>
+        </form>
+        <h3>Results:</h3>
+        <div id="articleResults"></div>
+      </div>
+      <div id="addArticalAndUpdateIF" sec:authorize="hasRole('ROLE_ADMIN')">
+        <h2>Add Article and Update Impact Factor</h2>
+        <form id="addArticleForm">
+          <label for="artId">Article ID:</label>
+          <input type="number" id="artID" name="artId"><br><br>
+
+          <label for="title">Title:</label>
+          <input type="text" id="title" name="title"><br><br>
+
+          <label for="authors">Authors (comma-separated):</label>
+          <input type="text" id="authors" name="authors"><br><br>
+
+          <label for="pubModel">Publication Model:</label>
+          <input type="text" id="pubModel" name="pubModel"><br><br>
+
+          <label for="created">Date Created:</label>
+          <input type="date" id="created" name="created"><br><br>
+
+          <label for="completed">Date Completed:</label>
+          <input type="date" id="completed" name="completed"><br><br>
+
+          <label for="keywords">Keywords (comma-separated):</label>
+          <input type="text" id="keywords" name="keywords"><br><br>
+
+          <label for="references">References (comma-separated IDs):</label>
+          <input type="text" id="references" name="references"><br><br>
+
+          <label for="grants">Grants (comma-separated):</label>
+          <input type="text" id="grants" name="grants"><br><br>
+
+          <label for="publicationTypes">Publication Type (comma-separated):</label>
+          <input type="text" id="publicationTypes" name="publicationTypes"><br><br>
+
+          <label for="articleIds">Publication Type (comma-separated IDs):</label>
+          <input type="text" id="articleIds" name="articleIds"><br><br>
+
+          <legend>Journal Details</legend>
+          <label for="jourId">Journal ID:</label>
+          <input type="text" id="jourId" name="jourId"><br><br>
+
+          <label for="cnt">Country:</label>
+          <input type="text" id="cnt" name="cnt"><br><br>
+
+          <label for="issn">ISSN:</label>
+          <input type="text" id="issn" name="issn"><br><br>
+
+          <label for="journalTitle">Journal Title:</label>
+          <input type="text" id="journalTitle" name="journalTitle"><br><br>
+
+          <label for="volume">Volume:</label>
+          <input type="text" id="volume" name="volume"><br><br>
+
+          <label for="issue">Issue:</label>
+          <input type="text" id="issue" name="issue"><br><br>
+
+          <button type="submit">Submit</button>
+        </form>
+        <h3>Impact Factor:</h3>
+        <div id="impactFactorResult"></div>
+      </div>
+    </div>
+    <div class="tab-content">
+      <div id="getImpactFactor">
+        <h2>Get Impact Factor</h2>
+        <form id="impactFactorForm">
+          <label for="journalId">Journal ID:</label>
+          <input type="text" id="journalId" name="journalId" required>
+          <br>
+          <label for="year">Year:</label>
+          <input type="number" id="year" name="year" required>
+          <br>
+          <button type="submit">Get Impact Factor</button>
+        </form>
+        <div id="impactFactor"></div>
+      </div>
+      <!-- Form for Updating Journal Name -->
+      <div id="updateJournalName" sec:authorize="hasAnyRole('ROLE_ADMIN', 'ROLE_EDITOR')">
+        <h2>Update Journal Name</h2>
+        <form id="updateJournalForm">
+          <label for="currentId">Current Journal ID:</label>
+          <input type="text" id="currentId" name="currentId" required>
+          <br>
+          <label for="currentName">Current Journal Name:</label>
+          <input type="text" id="currentName" name="currentName" required>
+          <br>
+          <label for="newId">New Journal ID:</label>
+          <input type="text" id="newId" name="newId" required>
+          <br>
+          <label for="newName">New Journal Name:</label>
+          <input type="text" id="newName" name="newName" required>
+          <br>
+          <label for="updateYear">Effective Year:</label>
+          <input type="number" id="updateYear" name="updateYear" required>
+          <br>
+          <button type="submit">Update Journal</button>
+        </form>
+        <div id="updateJournalResult"></div>
+      </div>
+    </div>
+    <div class="tab-content">
+      <div id="linkBetweenAuthors">
+        <h2>Find Link Between Authors</h2>
+        <form id="linkAuthorsForm">
+          <input type="text" name="author1Forename" placeholder="Author 1 Forename" required>
+          <input type="text" name="author1LastName" placeholder="Author 1 Last Name" required>
+          <input type="text" name="author1Initials" placeholder="Author 1 Initials">
+          <input type="text" name="author1CollectionName" placeholder="Author 1 Collection Name">
+
+          <input type="text" name="author2Forename" placeholder="Author 2 Forename" required>
+          <input type="text" name="author2LastName" placeholder="Author 2 Last Name" required>
+          <input type="text" name="author2Initials" placeholder="Author 2 Initials">
+          <input type="text" name="author2CollectionName" placeholder="Author 2 Collection Name">
+
+          <button type="submit">Find Link</button>
+        </form>
+        <div id="linkAuthorsResult"></div>
+        <div>
+          <!-- Display error message if present -->
+          <p th:if="${authorNameErrorMessage}" th:text="${authorNameErrorMessage}" style="color: red;"></p>
+        </div>
+      </div>
+      <!-- Existing getArticlesByAuthorSortedByCitations Section -->
+      <div id="journalWithMostArticlesByAuthor">
+        <h2>Journal with Most Articles by Author</h2>
+        <form id="authorForm">
+          <input type="text" name="forename" placeholder="Forename" required>
+          <input type="text" name="lastName" placeholder="Last Name" required>
+          <input type="text" name="initials" placeholder="Initials">
+          <input type="text" name="collection_name" placeholder="Collection Name">
+          <button type="submit">Search</button>
+        </form>
+        <div id="authorJournalResult"></div>
+      </div>
+
+      <div id="getArticlesByAuthorSortedCitations">
+        <h2>Get Articles by Author Sorted by Citations</h2>
+        <div id="authorArticlesResults"></div>
+      </div>
+    </div>
+
+    <div class="tab-content">
+      <div id="searchFundedPapersByCountry">
+        <h2>Search Funded Papers by Country</h2>
+        <form id="grantForm">
+          <label for="country">Country:</label><br>
+          <input type="text" id="country" name="country" required><br><br>
+          <button type="submit">Search</button>
+        </form>
+        <h3>Results:</h3>
+        <ul id="resultsList"></ul>
+      </div>
+    </div>
+    <div class="tab-content">
+      <div id="getArticleCountByKeywordInPastYears">
+        <h2>Get Article Count By Keyword In Past Years</h2>
+        <form id="keywordForm">
+          <input type="text" id="keyword" placeholder="Keyword" required>
+          <button type="submit">Search</button>
+        </form>
+        <h3>Results:</h3>
+        <ul id="keywordResults"></ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function showTab(index) {
+    // Get all tabs and contents
+    const tabs = document.querySelectorAll('.tab');
+    const contents = document.querySelectorAll('.tab-content');
+
+    // Remove active class from all
+    tabs.forEach(tab => tab.classList.remove('active'));
+    contents.forEach(content => content.classList.remove('active'));
+
+    // Add active class to selected tab and content
+    tabs[index].classList.add('active');
+    contents[index].classList.add('active');
+  }
+
+  function resetForm() {
+    // Reset all form fields
+    document.querySelector('form').reset();
+  }
+
+  // Function to handle the grant search
+  function setupGrantSearch() {
+    const grantForm = document.getElementById('grantForm');
+
+    grantForm.addEventListener('submit', function(event) {
+      event.preventDefault(); // Prevent form submission from reloading the page
+
+      const country = document.getElementById('country').value;
+
+      fetch(`http://localhost:8080/api/grants/funded-papers?country=${encodeURIComponent(country)}`)
+        .then(response => {
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          }
+          return response.text(); // Get the response as text first
+        })
+        .then(text => {
+          // Parse JSON only if the text is not empty
+          return text ? JSON.parse(text) : [];
+        })
+        .then(data => {
+          const resultsList = document.getElementById('resultsList');
+          resultsList.innerHTML = ""; // Clear previous results
+
+          if (data.length > 0) {
+            data.forEach(articleId => {
+              const li = document.createElement('li');
+              li.textContent = `Article ID: ${articleId}`;
+              resultsList.appendChild(li);
+            });
+          } else {
+            resultsList.innerHTML = "<li>No funded papers found for this country.</li>";
+          }
+        })
+        .catch(error => {
+          alert('Error fetching funded papers: ' + error.message);
+        });
+    });
+  }
+
+  // Call setupGrantSearch when the page loads
+  document.addEventListener('DOMContentLoaded', setupGrantSearch);
+function setupKeywordSearch() {
+  const keywordForm = document.getElementById('keywordForm');
+
+  keywordForm.addEventListener('submit', function (event) {
+    event.preventDefault(); // Prevent form submission
+
+    const keyword = document.getElementById('keyword').value;
+
+    fetch(`http://localhost:8080/api/keywords/article-count?keyword=${encodeURIComponent(keyword)}`)
+      .then(response => {
+        if (!response.ok) {
+          throw new Error(`HTTP error! Status: ${response.status}`);
+        }
+        return response.json();
+      })
+      .then(data => {
+        const keywordResults = document.getElementById('keywordResults');
+        keywordResults.innerHTML = ""; // Clear previous results
+
+        if (data.length > 0) {
+          data.forEach((count) => {
+            const li = document.createElement('li');
+            li.textContent = `${count} articles`; // Just display the count
+            keywordResults.appendChild(li);
+          });
+        } else {
+          keywordResults.innerHTML = "<li>No articles found for this keyword.</li>";
+        }
+      })
+      .catch(error => {
+        alert('Error fetching article counts: ' + error.message);
+      });
+  });
+}
+
+// Call setupKeywordSearch when the page loads
+document.addEventListener('DOMContentLoaded', setupKeywordSearch);
+
+function setupArticleSearch() {
+  const articleForm = document.getElementById('articleForm');
+
+  articleForm.addEventListener('submit', function (event) {
+    event.preventDefault(); // Prevent form submission
+
+    const articleId = document.getElementById('articleId').value;
+    const articleYear = document.getElementById('articleYearCreated').value;
+
+    fetch(`http://localhost:8080/api/articles/citations?articleId=${encodeURIComponent(articleId)}&year=${encodeURIComponent(articleYear)}`)
+      .then(response => {
+        if (!response.ok) {
+          throw new Error(`HTTP error! Status: ${response.status}`);
+        }
+        return response.json();
+      })
+      .then(data => {
+        const articleResults = document.getElementById('articleResults');
+        articleResults.innerHTML = `Number of citations: ${data}`;
+      })
+      .catch(error => {
+        alert('Error fetching article citations: ' + error.message);
+      });
+  });
+}
+document.addEventListener('DOMContentLoaded', setupArticleSearch);
+
+function setupAuthorSearch() {
+    const authorForm = document.getElementById('authorForm');
+    const authorArticlesResults = document.getElementById('authorArticlesResults');
+    const authorJournalResult = document.getElementById('authorJournalResult');
+
+    authorForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+
+        const forename = document.querySelector('[name="forename"]').value;
+        const lastName = document.querySelector('[name="lastName"]').value;
+        const initials = document.querySelector('[name="initials"]').value;
+        const collectionName = document.querySelector('[name="collection_name"]').value;
+
+
+
+        // Fetch journal with the most articles by the author
+        fetch(`http://localhost:8080/api/authors/most-articles-journal?forename=${encodeURIComponent(forename)}&lastName=${encodeURIComponent(lastName)}&initials=${encodeURIComponent(initials)}&collection_name=${encodeURIComponent(collectionName)}`)
+            .then(journalResponse => journalResponse.text())
+            .then(journalData => {
+                authorJournalResult.textContent = `Journal with Most Articles: ${journalData}`;
+
+                // Fetch articles sorted by citations
+                fetch(`http://localhost:8080/api/authors/articles-citations?forename=${encodeURIComponent(forename)}&lastName=${encodeURIComponent(lastName)}&initials=${encodeURIComponent(initials)}&collection_name=${encodeURIComponent(collectionName)}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        authorArticlesResults.innerHTML = ""; // Clear previous results
+                        if (data.length > 0) {
+                            data.forEach(item => {
+                                const li = document.createElement('li');
+                                li.textContent = `Article ID: ${item.articleId}`;
+                                authorArticlesResults.appendChild(li);
+                            });
+                        } else {
+                              authorArticlesResults.innerHTML = "<li>No articles found for this author.</li>";
+                        }
+                      })
+                      .catch(error => {
+                          alert('Error fetching articles: ' + error.message);
+                      });
+            })
+            .catch(error => {
+                authorJournalResult.textContent = 'Error fetching journal: ' + error.message;
+
+            });
+    });
+}
+function setupLinkAuthors() {
+    const linkAuthorsForm = document.getElementById('linkAuthorsForm');
+    const linkAuthorsResult = document.getElementById('linkAuthorsResult');
+
+    linkAuthorsForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+
+        // Fetch input values for Author 1
+        const author1Forename = document.querySelector('[name="author1Forename"]').value;
+        const author1LastName = document.querySelector('[name="author1LastName"]').value;
+        const author1Initials = document.querySelector('[name="author1Initials"]').value;
+        const author1CollectionName = document.querySelector('[name="author1CollectionName"]').value;
+
+        // Fetch input values for Author 2
+        const author2Forename = document.querySelector('[name="author2Forename"]').value;
+        const author2LastName = document.querySelector('[name="author2LastName"]').value;
+        const author2Initials = document.querySelector('[name="author2Initials"]').value;
+        const author2CollectionName = document.querySelector('[name="author2CollectionName"]').value;
+
+        // Build the URL with query parameters
+        const url = `http://localhost:8080/api/authors/link-authors?` +
+            `author1Forename=${encodeURIComponent(author1Forename)}&` +
+            `author1LastName=${encodeURIComponent(author1LastName)}&` +
+            `author1Initials=${encodeURIComponent(author1Initials)}&` +
+            `author1CollectionName=${encodeURIComponent(author1CollectionName)}&` +
+            `author2Forename=${encodeURIComponent(author2Forename)}&` +
+            `author2LastName=${encodeURIComponent(author2LastName)}&` +
+            `author2Initials=${encodeURIComponent(author2Initials)}&` +
+            `author2CollectionName=${encodeURIComponent(author2CollectionName)}`;
+
+        // Fetch the link data
+        fetch(url)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                // Since we're expecting a plain number, we can directly return the text response
+                return response.text();
+            })
+            .then(data => {
+                console.log('Data:', data); // Log the response (should be a plain number)
+
+                // Display the minimum number of articles to link authors
+                linkAuthorsResult.textContent = `Minimum Articles to Link Authors: ${data}`;
+            })
+            .catch(error => {
+                alert('Error finding link between authors: ' + error.message);
+            });
+    });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    setupAuthorSearch();
+    setupLinkAuthors();
+});
+
+function setupGetImpactFactor() {
+    const impactFactorForm = document.getElementById('impactFactorForm');
+    const impactFactorResult = document.getElementById('impactFactor');
+
+    if (!impactFactorForm || !impactFactorResult) {
+        console.error('Form or result element not found.');
+        return;
+    }
+
+    impactFactorForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+
+        const journalId = document.getElementById('journalId').value;
+        const year = document.getElementById('year').value;
+
+        if (!journalId || !year) {
+            alert("Both Journal ID and Year are required.");
+            return;
+        }
+
+        const url = `http://localhost:8080/api/journal/impact-factor?journalId=${encodeURIComponent(journalId)}&year=${encodeURIComponent(year)}`;
+
+        fetch(url)
+            .then(response => {
+                console.log('Response status:', response.status);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.text();
+            })
+            .then(data => {
+                console.log('Impact Factor data:', data);
+                // Update the DOM with explicit check for empty responses
+                impactFactorResult.textContent = `Impact Factor: ${data !== '' ? data : 'No data available'}`;
+            })
+            .catch(error => {
+                console.error('Fetch error:', error);
+                alert('Error fetching impact factor: ' + error.message);
+            });
+    });
+}
+
+function setupUpdateJournalName() {
+    const updateJournalForm = document.getElementById('updateJournalForm');
+    const updateJournalResult = document.getElementById('updateJournalResult');
+
+    updateJournalForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+
+        // Fetch input values
+        const currentId = document.querySelector('[name="currentId"]').value;
+        const currentName = document.querySelector('[name="currentName"]').value;
+        const newId = document.querySelector('[name="newId"]').value;
+        const newName = document.querySelector('[name="newName"]').value;
+        const updateYear = document.querySelector('[name="updateYear"]').value;
+
+        // Create the request payload
+        const payload = {
+            journalId: currentId,
+            currentName: currentName,
+            newId: newId,
+            newName: newName,
+            year: updateYear,
+        };
+
+        // Make the POST request
+        fetch('http://localhost:8080/api/journal/update-name', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(payload),
+        })
+            .then(response => {
+                if (!response.ok) {
+                    if (response.status === 500) {
+                        throw new Error('Update failed');
+                    } else {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                }
+
+                return response.json();
+            })
+            .then(data => {
+                updateJournalResult.textContent = 'Journal name updated successfully!';
+                updateJournalResult.style.color = 'green';
+            })
+            .catch(error => {
+                if (error.message.includes('500')) {
+                    updateJournalResult.textContent = 'Update failed: Server encountered an error.';
+                } else {
+                    updateJournalResult.textContent = `Error updating journal name: ${error.message}`;
+                }
+                updateJournalResult.style.color = 'red';
+            });
+    });
+}
+document.addEventListener('DOMContentLoaded', () => {
+    setupGetImpactFactor();
+    setupUpdateJournalName();
+});
+
+function setupAddArticleAndUpdateIF() {
+    const articleForm = document.getElementById('addArticleForm');
+    const resultDiv = document.getElementById('impactFactorResult');
+
+    articleForm.addEventListener('submit', function (event) {
+        event.preventDefault();  // Prevent the form from submitting
+
+        console.log('Form submission intercepted'); // Debug message to confirm submission
+
+        // Fetch input values and set to null if empty
+        const articleId = document.querySelector('[name="artId"]').value || null;
+        const title = document.querySelector('[name="title"]').value || null;
+        const pubModel = document.querySelector('[name="pubModel"]').value || null;
+        const created = document.querySelector('[name="created"]').value || null;
+        const completed = document.querySelector('[name="completed"]').value || null;
+
+        const keywordsInput = document.querySelector('[name="keywords"]').value;
+        const keywords = keywordsInput ? keywordsInput.split(',').map(keyword => keyword.trim()) : null;
+
+        const referencesInput = document.querySelector('[name="references"]').value;
+        const references = referencesInput ? referencesInput.split(',').map(ref => ref.trim()) : null;
+
+        const journalId = document.querySelector('[name="jourId"]').value || null;
+        const country = document.querySelector('[name="cnt"]').value || null;
+        const issn = document.querySelector('[name="issn"]').value || null;
+        const journalTitle = document.querySelector('[name="journalTitle"]').value || null;
+        const volume = document.querySelector('[name="volume"]').value || null;
+        const issue = document.querySelector('[name="issue"]').value || null;
+
+        // Fetch author input values and set to null if empty
+        const authorsInput = document.querySelector('[name="authors"]').value;
+        const authors = authorsInput
+            ? authorsInput.split(',').map(authorName => ({ name: authorName.trim() }))
+            : null;
+
+        // Fetch publication types (comma-separated list) and convert to array
+        const publicationTypesInput = document.querySelector('[name="publicationTypes"]').value;
+        const publicationTypes = publicationTypesInput ? publicationTypesInput.split(',').map(type => type.trim()) : [];
+
+        // Fetch grants (comma-separated list) and convert to array
+        const grantsInput = document.querySelector('[name="grants"]').value;
+        const grants = grantsInput ? grantsInput.split(',').map(grant => grant.trim()) : [];
+
+        // Fetch article IDs (comma-separated list) and convert to array
+        const articleIdsInput = document.querySelector('[name="articleIds"]').value;
+        const article_ids = articleIdsInput ? articleIdsInput.split(',').map(id => id.trim()) : [];
+
+        // Construct the payload to send as JSON in the POST request body
+        const payload = {
+            id: articleId ? parseInt(articleId, 10) : null,  // Convert to number or null
+            title: title,
+            pub_model: pubModel,
+            created: created,
+            completed: completed,
+            keywords: keywords,
+            references: references,
+            authors: authors,
+            journal: {
+                id: journalId,
+                country: country,
+                issn: issn,
+                title: journalTitle,
+                issue: issue ? { volume: volume, issue: issue } : null,
+            },
+            publication_types: publicationTypes,  // Add publication_types to payload
+            grants: grants,  // Add grants to payload
+            article_ids: article_ids,  // Add article_ids to payload
+        };
+
+        // Log the payload to verify it's correct
+        console.log('Payload:', payload);
+
+        // Make the POST request
+        fetch('http://localhost:8080/api/articles/add-and-update-if', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(payload),  // Send the actual payload here
+        })
+        .then(response => {
+            console.log('Response status:', response.status);  // Log the response status
+            if (!response.ok) {
+                // If it's HTTP 500, clear the resultDiv and handle as no result
+                if (response.status === 500) {
+                    resultDiv.textContent = '';  // Clear result on 500 error
+                    resultDiv.style.color = '';  // Reset color
+                    return;  // Prevent further processing
+                }
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            return response.json();
+        })
+        .then(data => {
+            console.log('Data received:', data);  // Log the data
+            resultDiv.textContent = `Impact Factor: ${data}`;
+            resultDiv.style.color = 'green';
+        })
+        .catch(error => {
+            console.error('Error:', error);  // Log the error
+            resultDiv.textContent = `Error: ${error.message}`;
+            resultDiv.style.color = 'red';
+        });
+    });
+}
+// Set up event listeners when the document is loaded
+document.addEventListener('DOMContentLoaded', function () {
+    setupAddArticleAndUpdateIF();
+});
+</script>
+</body>
+</html>
